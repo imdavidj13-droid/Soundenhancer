@@ -16,7 +16,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: engine-lib
-          key: fx-msvc143-${{ hashFiles('upstream/fxsound/**') }}
+          key: fx-msvc145-${{ hashFiles('upstream/fxsound/**') }}
           save-always: true
       - shell: cmd
         run: native\compile.cmd

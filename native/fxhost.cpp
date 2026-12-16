@@ -53,7 +53,7 @@ int checkDevice(){
     }
     return 3;
 }
-void apply(DfxDsp& dsp,const std::string& line){
+void applyProfile(DfxDsp& dsp,const std::string& line){
     std::istringstream in(line);
     int power,eq;float v[14];
     if(!(in>>power>>eq))return;
@@ -83,7 +83,7 @@ int run(){
     dsp.setNumBands(10);
     const float hz[]={32,64,125,250,500,1000,2000,4000,8000,16000};
     for(int i=0;i<10;++i)dsp.setEqBandFrequency(i,hz[i]);
-    apply(dsp,first);
+    applyProfile(dsp,first);
     route.mute(false);
     std::thread reader(receive);
     int tick=0;
@@ -91,7 +91,7 @@ int run(){
     while(!done){
         std::string profile,target;
         {std::lock_guard<std::mutex> g(lockIn);profile.swap(latest);target.swap(selection);}
-        if(!profile.empty())apply(dsp,profile);
+        if(!profile.empty())applyProfile(dsp,profile);
         route.processTimer();
         if(++tick%10==1||!target.empty()){
             std::ostringstream row;
