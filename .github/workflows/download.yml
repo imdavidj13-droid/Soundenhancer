@@ -1,0 +1,37 @@
+name: Publish Sona.exe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/download.yml']
+  workflow_run:
+    workflows: [Windows]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: write
+concurrency: sona-preview
+jobs:
+  publish:
+    if: github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Fetch the latest successful main build
+        run: |
+          set -euo pipefail
+          run=$(gh run list --workflow windows.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run" -n Sona-Windows-x64 -D dist
+          test -s dist/Sona.exe
+          file dist/Sona.exe | grep -F 'PE32+'
+          sha256sum dist/Sona.exe
+          commit=$(gh run view "$run" --json headSha --jq .headSha)
+          tag="preview-$run"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" dist/Sona.exe --target "$commit" --title "Sona for Windows x64 · Preview" --notes "Download Sona.exe directly. Unsigned preview. System-wide playback requires Equalizer APO configured on your output devices. Build: https://github.com/$GH_REPO/actions/runs/$run" --latest
+          fi
+          gh release view "$tag" --json assets --jq '.assets[].url'
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/latest/download/Sona.exe" -o public.exe
+          cmp dist/Sona.exe public.exe
