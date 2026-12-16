@@ -4,9 +4,15 @@ if(process.type==='renderer'){
 }else{
   const {app,BrowserWindow,Menu,ipcMain,shell,dialog}=require('electron')
   const fs=require('node:fs'), path=require('node:path')
-  const root=path.join(process.env.ProgramFiles,'EqualizerAPO')
-  const config=path.join(root,'config','config.txt')
-  const file=path.join(root,'config','SonaStudio.txt')
+  const settings=path.join(app.getPath('userData'),'apo-path.txt')
+  const candidates=[process.env.ProgramW6432,process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean).flatMap(dir=>['EqualizerAPO','Equalizer APO'].map(name=>path.join(dir,name)))
+  function validRoot(dir){
+    return dir && path.isAbsolute(dir) && fs.existsSync(path.join(dir,'config','config.txt')) &&
+      ['Editor.exe','DeviceSelector.exe','Configurator.exe'].some(name=>fs.existsSync(path.join(dir,name)))
+  }
+  let root
+  try{root=fs.readFileSync(settings,'utf8').trim()}catch{}
+  if(!validRoot(root))root=candidates.find(validRoot)
   const marker='# Sona Studio v1'
   const hook='\r\n'+marker+'\r\nDevice: all\r\nStage: post-mix\r\nInclude: SonaStudio.txt\r\n'
   function profile(s){
@@ -26,17 +32,32 @@ if(process.type==='renderer'){
     if(space)lines.push('Copy: L='+(1+width).toFixed(3)+'*L+-'+width.toFixed(3)+'*R R='+(1+width).toFixed(3)+'*R+-'+width.toFixed(3)+'*L')
     return lines.join('\r\n')+'\r\n'
   }
-  function request(action,s){
-    if(action==='download')return shell.openExternal('https://sourceforge.net/projects/equalizerapo/')
+  async function request(action,s){
     if(action==='outputs')return shell.openExternal('ms-settings:sound')
+    if(action==='locate'||(!validRoot(root)&&['connect','devices'].includes(action))){
+      const selection=await dialog.showOpenDialog(BrowserWindow.getAllWindows()[0],{
+        title:'Choose the Equalizer APO installation folder containing Editor.exe',
+        defaultPath:process.env.ProgramFiles,properties:['openDirectory']
+      })
+      if(selection.canceled)return 'Folder selection cancelled. No changes made.'
+      let dir=selection.filePaths[0]
+      if(path.basename(dir).toLowerCase()==='config')dir=path.dirname(dir)
+      if(!validRoot(dir))return 'Cannot find the APO editor or config/config.txt. Choose the EqualizerAPO folder.'
+      fs.mkdirSync(path.dirname(settings),{recursive:true})
+      fs.writeFileSync(settings,dir)
+      root=dir
+      if(action==='locate')return 'Found '+dir+' · Click Connect.'
+    }
+    if(!validRoot(root))return 'Equalizer APO not found. Click Connect to select its folder.'
+    const config=path.join(root,'config','config.txt')
+    const file=path.join(root,'config','SonaStudio.txt')
     if(action==='devices'){
       for(const name of ['DeviceSelector.exe','Configurator.exe']){
         const exe=path.join(root,name)
-        if(fs.existsSync(exe))return shell.openPath(exe)
+        if(fs.existsSync(exe))return (await shell.openPath(exe))||'Choose your outputs in the Equalizer APO window.'
       }
-      return shell.openExternal('https://sourceforge.net/projects/equalizerapo/')
+      return 'Open Equalizer APO Device Selector from the Windows Start menu.'
     }
-    if(!fs.existsSync(config))return 'Install Equalizer APO in its default folder first.'
     const original=fs.readFileSync(config,'utf8')
     const linked=original.includes(hook)
     if(action==='status')return linked?'Profile linked · Check playback devices':'Select playback devices, then click Connect.'
@@ -44,6 +65,7 @@ if(process.type==='renderer'){
       if(linked)fs.writeFileSync(config,original.replace(hook,''))
       return 'Disconnected'
     }
+    if(!['apply','connect'].includes(action))return
     if(!linked && action!=='connect')return 'Click Connect to apply changes.'
     if(!linked && (/SonaStudio\.txt/i.test(original)||original.includes('\uFFFD')||original.includes('\0')))return 'Review config.txt before connecting.'
     if(fs.existsSync(file)&&!fs.readFileSync(file,'utf8').startsWith(marker))return 'SonaStudio.txt is already in use.'
@@ -52,7 +74,7 @@ if(process.type==='renderer'){
     if(!linked)fs.copyFileSync(config,config+'.before-sona-'+Date.now(),fs.constants.COPYFILE_EXCL)
     fs.writeFileSync(file,profile(s))
     if(!linked)fs.appendFileSync(config,hook)
-    return s.on?'Profile saved · Check playback devices':'Sona bypassed'
+    return s.on?'Connected · Profile saved to '+file:'Connected · Sona bypassed'
   }
   if(!app.requestSingleInstanceLock())app.quit()
   else app.whenReady().then(()=>{
@@ -62,7 +84,7 @@ if(process.type==='renderer'){
     win.webContents.on('will-navigate',event=>event.preventDefault())
     ipcMain.handle('studio',async(e,a,s)=>{
       if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return
-      try{return await request(a,s)}catch(err){return 'Could not update Equalizer APO · '+(err.code||'Check access')}
+      try{return await request(a,s)}catch(err){return 'Equalizer APO · '+(err.code||'Error')+' · '+(err.path||'Check folder permissions')}
     })
     win.loadFile('index.html')
   })

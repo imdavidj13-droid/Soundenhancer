@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona · Sound Studio</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona 0.1.1 · Sound Studio</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px 'Segoe UI',sans-serif;display:grid;grid-template-columns:15% 1fr;min-height:100vh}
@@ -28,7 +28,7 @@ footer{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);bor
 </style>
 <aside><h1><b>ı▎ı</b> Sona</h1><button onclick="scrollTo(0,0)">⌂　Dashboard</button><button onclick="jump('eq')">☷　Equalizer</button><button onclick="jump('presets')">◇　Presets</button><button onclick="jump('skins')">◉　Appearance</button></aside>
 <main><header><h2>Sound Studio</h2><button id="open">Connect</button><button onclick="send('devices')">Playback devices</button><button onclick="send('outputs')">Windows sound</button><button onclick="send('disconnect')">Disconnect</button></header>
-<article><section class="hero"><input type=checkbox id="power" aria-label="Enhance playback"><div><h2>Enhance playback</h2><small id="status"></small></div><canvas width=800 height=220></canvas></section>
+<article><section class="hero"><input type=checkbox id="power" aria-label="Enhance playback"><div><h2>Enhance playback</h2><small role="status" style="overflow-wrap:anywhere" id="status"></small></div><canvas width=800 height=220></canvas></section>
 <div id="effects"></div><section id="eq"><div class="row"><h3>☷　10-Band Equalizer</h3><button id="flat">Flat</button><label>EQ <input type=checkbox id="enabled"></label></div>
 <div id="graph"><span style="top:0">+12</span><span style="top:50%">0 dB</span><span style="top:100%">−12</span><svg viewBox="0 0 1000 240" preserveAspectRatio="none"></svg></div><div id="bands"></div></section>
 <section id="presets"><h2>◇　Presets</h2></section>
@@ -53,7 +53,7 @@ const save=()=>localStorage.setItem('studio',JSON.stringify(s))
 let timer
 async function send(a){
  clearTimeout(timer)
- const result=await window.sona.request(a,s)
+ const result=await window.sona.request(a,s).catch(()=> 'Connection failed. Close Sona and reopen it.')
  if(result)$('status').textContent=result
 }
 function change(custom=true){
@@ -69,7 +69,7 @@ function button(parent,label,fn){
  const el=document.createElement('button');el.innerHTML=label;el.onclick=fn;$(parent).append(el);return el
 }
 const cards=presets.map(([name,desc,fx,bands],i)=>button('presets',name+'<small>'+desc+'</small>',()=>{Object.assign(s,{fx:[...fx],bands:[...bands],preset:i,eq:true});change(false)}))
-button('presets','Set up Equalizer APO ↗',()=>send('download'))
+button('presets','Locate APO folder',()=>send('locate'))
 const sliders=['Bass','Clarity','Space','Volume boost'].map((name,i)=>{
  const el=document.createElement('section')
  el.innerHTML='<output></output><strong>'+name+'</strong><small>'+['Add depth and punch','Bring vocals forward','Widen the stereo field','Add up to 6 dB'][i]+'</small><input aria-label="'+name+'" type="range">'

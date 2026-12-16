@@ -1,6 +1,6 @@
 {
   "name": "sona-studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local audio player and equaliser for Windows",
   "author": "Sona",
   "main": "main.js",
