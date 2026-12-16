@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona 0.1.1 · Sound Studio</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona 0.2.0 · Sound Studio</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px 'Segoe UI',sans-serif;display:grid;grid-template-columns:15% 1fr;min-height:100vh}
@@ -26,7 +26,7 @@ input:checked{background:var(--b)}input[type=checkbox]:before{content:'';display
 footer{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px}#skins{flex:1}#skins button{flex:1;padding:6px;font-size:13px;text-align:center}i{display:block;border-radius:6px;height:65px;border:1px solid #8885;margin-bottom:5px;position:relative}i:before{content:"";position:absolute;inset:2px;border-radius:5px;background:linear-gradient(90deg,#8883 17%,transparent 17%),var(--mini)}i:after{content:'';position:absolute;inset:20% 8% 20% 22%;background:inherit;clip-path:polygon(0 60%,20% 16%,45% 63%,75% 30%,100% 50%,100% 59%,75% 40%,45% 73%,20% 26%,0 70%)}
 @media(max-width:1100px){body{grid-template-columns:135px 1fr}article{gap:10px;padding:10px}section{padding:11px}#effects strong{display:block}output{float:none}canvas{width:37%}#track{max-width:110px}aside button{padding:10px 5px}}
 </style>
-<aside><h1><b>ı▎ı</b> Sona</h1><button onclick="scrollTo(0,0)">⌂　Dashboard</button><button onclick="jump('eq')">☷　Equalizer</button><button onclick="jump('presets')">◇　Presets</button><button onclick="jump('skins')">◉　Appearance</button></aside>
+<aside><h1><b>ı▎ı</b> Sona</h1><button onclick="scrollTo(0,0)">⌂　Dashboard</button><button onclick="jump('eq')">☷　Equalizer</button><button onclick="jump('presets')">◇　Presets</button><button onclick="jump('skins')">◉　Appearance</button><small style="padding:8px">Sona 0.2.0<br>Close or minimise to tray</small></aside>
 <main><header><h2>Sound Studio</h2><button id="open">Connect</button><button onclick="send('devices')">Playback devices</button><button onclick="send('outputs')">Windows sound</button><button onclick="send('disconnect')">Disconnect</button></header>
 <article><section class="hero"><input type=checkbox id="power" aria-label="Enhance playback"><div><h2>Enhance playback</h2><small role="status" style="overflow-wrap:anywhere" id="status"></small></div><canvas width=800 height=220></canvas></section>
 <div id="effects"></div><section id="eq"><div class="row"><h3>☷　10-Band Equalizer</h3><button id="flat">Flat</button><label>EQ <input type=checkbox id="enabled"></label></div>

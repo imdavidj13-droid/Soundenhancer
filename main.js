@@ -2,7 +2,7 @@ if(process.type==='renderer'){
   const {contextBridge,ipcRenderer}=require('electron')
   contextBridge.exposeInMainWorld('sona',{request:(action,state)=>ipcRenderer.invoke('studio',action,state)})
 }else{
-  const {app,BrowserWindow,Menu,ipcMain,shell,dialog}=require('electron')
+  const {app,BrowserWindow,Menu,Tray,ipcMain,shell,dialog}=require('electron')
   const fs=require('node:fs'), path=require('node:path')
   const settings=path.join(app.getPath('userData'),'apo-path.txt')
   const candidates=[process.env.ProgramW6432,process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean).flatMap(dir=>['EqualizerAPO','Equalizer APO'].map(name=>path.join(dir,name)))
@@ -76,16 +76,53 @@ if(process.type==='renderer'){
     if(!linked)fs.appendFileSync(config,hook)
     return s.on?'Connected · Profile saved to '+file:'Connected · Sona bypassed'
   }
+  let tray,win,quitting=false
+  function restore(){
+    if(!win || win.isDestroyed())return
+    if(win.isMinimized())win.restore()
+    win.show()
+    win.focus()
+  }
+  app.on('second-instance',restore)
+  app.on('before-quit',()=>{quitting=true})
+  app.on('will-quit',()=>tray?.destroy())
   if(!app.requestSingleInstanceLock())app.quit()
   else app.whenReady().then(()=>{
     Menu.setApplicationMenu(null)
-    const win=new BrowserWindow({width:1260,height:840,minWidth:930,minHeight:640,backgroundColor:'#0d1120',webPreferences:{preload:__filename,sandbox:true,contextIsolation:true,nodeIntegration:false}})
+    app.setAppUserModelId('studio.sona.player')
+    const icon=path.join(__dirname,'icon.png')
+    win=new BrowserWindow({icon,show:!process.argv.includes('--tray'),width:1260,height:840,minWidth:930,minHeight:640,backgroundColor:'#0d1120',webPreferences:{preload:__filename,sandbox:true,contextIsolation:true,nodeIntegration:false}})
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     win.webContents.on('will-navigate',event=>event.preventDefault())
     ipcMain.handle('studio',async(e,a,s)=>{
       if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return
       try{return await request(a,s)}catch(err){return 'Equalizer APO · '+(err.code||'Error')+' · '+(err.path||'Check folder permissions')}
     })
+    win.on('query-session-end',()=>{quitting=true})
+    win.on('session-end',()=>{quitting=true})
+    try{
+      tray=new Tray(icon)
+      tray.setToolTip('Sona · Sound Studio')
+      tray.on('click',restore)
+      tray.on('double-click',restore)
+      const startup=()=>app.getLoginItemSettings({path:process.execPath}).openAtLogin
+      tray.setContextMenu(Menu.buildFromTemplate([
+        {label:'Open Sona',click:restore},
+        {label:'Start with Windows',type:'checkbox',checked:startup(),click:item=>{
+          app.setLoginItemSettings({openAtLogin:item.checked,path:process.execPath,args:['--tray']})
+        }},
+        {type:'separator'},
+        {label:'Quit Sona',click:()=>{quitting=true;app.quit()}}
+      ]))
+      win.on('close',e=>{if(!quitting){e.preventDefault();win.hide()}})
+      win.on('minimize',()=>{if(!quitting)win.hide()})
+      if(process.argv.includes('--tray'))win.hide()
+    }catch(error){
+      tray?.destroy()
+      tray=null
+      win.show()
+      dialog.showErrorBox('Sona','Tray unavailable. Closing the window will exit Sona.')
+    }
     win.loadFile('index.html')
   })
   app.on('window-all-closed',()=>app.quit())

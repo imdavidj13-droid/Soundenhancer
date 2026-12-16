@@ -2,12 +2,12 @@ name: Windows
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'main.js', 'package.json', 'package-lock.json']
+    paths: ['icon.cjs', '.github/workflows/windows.yml', 'index.html', 'main.js', 'package.json', 'package-lock.json']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  portable:
+  installer:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,5 +21,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Sona-Windows-x64
-          path: dist/Sona.exe
+          path: dist/SonaSetup.exe
           if-no-files-found: error
