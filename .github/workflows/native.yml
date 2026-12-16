@@ -13,7 +13,4 @@ jobs:
         with:
           persist-credentials: false
       - shell: cmd
-        run: |
-          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
-          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64
-          cl /std:c++17 /EHsc /O2 native\host.cpp ole32.lib /Fe:SonaEngine.exe
+        run: native\compile.cmd
