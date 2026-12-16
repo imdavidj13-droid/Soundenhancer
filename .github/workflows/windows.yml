@@ -2,7 +2,7 @@ name: Windows
 on:
   push:
     branches: [main]
-    paths: ['native/*.cpp', 'native/compile.cmd', 'upstream/**', 'icon.cjs', '.github/workflows/windows.yml', 'index.html', 'main.js', 'package.json', 'package-lock.json']
+    paths: ['native/*.cpp', 'native/compile.cmd', 'upstream/**', 'build/installer.nsh', 'icon.cjs', '.github/workflows/windows.yml', 'index.html', 'main.js', 'package.json', 'package-lock.json']
   workflow_dispatch:
 permissions:
   contents: read

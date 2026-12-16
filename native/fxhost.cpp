@@ -12,6 +12,7 @@
 #include <mutex>
 #include <atomic>
 #include <vector>
+#include <set>
 #include <cmath>
 #include "AudioPassthru.h"
 using Microsoft::WRL::ComPtr;
@@ -87,7 +88,9 @@ int run(){
     route.mute(false);
     std::thread reader(receive);
     int tick=0;
-    std::string last;
+    std::string last,previousOutput;
+    std::set<std::string> previousDevices;
+    bool initial=true;
     while(!done){
         std::string profile,target;
         {std::lock_guard<std::mutex> g(lockIn);profile.swap(latest);target.swap(selection);}
@@ -96,7 +99,25 @@ int run(){
         if(++tick%10==1||!target.empty()){
             std::ostringstream row;
             row<<"devices";
-            for(auto& d:route.getSoundDevices()){
+            auto devices=route.getSoundDevices();
+            std::set<std::string> active;
+            std::string current,added;
+            int additions=0;
+            for(auto& d:devices){
+                if(!d.isRealDevice||d.isDFXDevice||d.deviceNumChannel<2)continue;
+                auto id=utf8(d.pwszID);
+                active.insert(id);
+                if(d.isTargetedRealPlaybackDevice)current=id;
+                if(!previousDevices.count(id)){added=id;++additions;}
+            }
+            // Honour manual selection first. Avoid guessing on a bulk device refresh.
+            if(target.empty()&&!initial&&additions==1)target=added;
+            if(target.empty()&&!previousOutput.empty()&&!active.count(previousOutput)&&current.empty()&&!active.empty())
+                target=*active.begin();
+            if(!current.empty())previousOutput=current;
+            previousDevices.swap(active);
+            initial=false;
+            for(auto& d:devices){
                 if(!d.isRealDevice||d.isDFXDevice||d.deviceNumChannel<2)continue;
                 auto id=utf8(d.pwszID);
                 if(id==target && !d.isTargetedRealPlaybackDevice)route.setAsPlaybackDevice(d);

@@ -90,6 +90,8 @@ int wmain(int argc,wchar_t** argv){
  if(argc==2 && !wcscmp(argv[1],L"--install")){
    try{return int(install());}catch(DWORD e){return int(e);}catch(...){return ERROR_INSTALL_FAILURE;}
  }
+ if(argc!=2 || wcscmp(argv[1],L"--ensure"))return ERROR_INVALID_PARAMETER;
+ try{if(exists())return 0;}catch(DWORD e){return int(e);}
  wchar_t path[MAX_PATH];
  if(!GetModuleFileNameW(nullptr,path,MAX_PATH))return 1;
  SHELLEXECUTEINFOW s{sizeof(s)};

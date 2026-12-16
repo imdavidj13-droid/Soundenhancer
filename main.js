@@ -3,11 +3,16 @@ if(process.type==='renderer'){
   contextBridge.exposeInMainWorld('sona',{listen:fn=>ipcRenderer.on('audio',(_,key,value)=>fn(key,value)),request:(action,state)=>ipcRenderer.invoke('studio',action,state)})
 }else{
   const {app,BrowserWindow,Menu,Tray,ipcMain,shell,dialog}=require('electron')
-  const fs=require('node:fs'), path=require('node:path')
+  const path=require('node:path')
   const {spawn,execFile}=require('node:child_process')
   const {createInterface}=require('node:readline')
   const engine=path.join(process.resourcesPath,'SonaEngine.exe')
-  const enabledFile=path.join(app.getPath('userData'),'audio-enabled')
+  let retry, failures=0
+  function retryStart(){
+    clearTimeout(retry)
+    if(!quitting&&lastState?.on&&failures++<6)
+      retry=setTimeout(()=>start().catch(()=>notify('status','Audio startup failed. Check Windows Sound.')),3000)
+  }
   let child=null,busy=false,lastState,closing=false
   function notify(kind,data){
     if(win&&!win.isDestroyed())win.webContents.send('audio',kind,data)
@@ -25,31 +30,19 @@ if(process.type==='renderer'){
     closing=true
     child.stdin.end('quit\n')
   }
-  async function start(interactive){
-    if(child||busy)return
+  async function start(){
+    if(child||busy||quitting||!lastState?.on)return
     busy=true
+    clearTimeout(retry)
     try{
-      let code=await runTool(engine,['--probe'])
-      if(code===3){
-        if(!interactive)return 'Click Connect to set up the audio device.'
-        const answer=await dialog.showMessageBox(win,{type:'question',buttons:['Install device','Cancel'],cancelId:1,defaultId:1,
-          message:'Install the FxSound Audio Enhancer playback device?',
-          detail:'Sona will download the Microsoft-signed x64 driver from FxSound’s GitHub repository and check the files before installation. Windows will ask for administrator permission. Sona uses this device to route playback. Close FxSound first. The driver remains installed when Sona is removed.'})
-        if(answer.response!==0)return 'Setup cancelled.'
-        notify('status','Installing playback device…')
-        code=await runTool(path.join(process.resourcesPath,'SonaDevice.exe'),[])
-        if(code===3010)return 'Restart Windows, then click Connect.'
-        if(code===1223)return 'Windows permission cancelled.'
-        if(code===183)return 'Enable FxSound Audio Enhancer in Windows Sound, then reconnect.'
-        if(code)return 'Device installation failed ('+code+'). Check internet and Windows permissions.'
-        for(let i=0;i<12;i++){
-          await new Promise(resolve=>setTimeout(resolve,1000))
-          code=await runTool(engine,['--probe'])
-          if(!code)break
-        }
+      const code=await runTool(engine,['--probe'])
+      if(quitting||child||!lastState.on)return
+      if(code){
+        notify('status',code===3?'Playback device unavailable. Enable FxSound Audio Enhancer in Windows Sound or rerun SonaSetup.exe.':'Audio startup failed ('+code+'). Check Windows Sound.')
+        retryStart()
+        return
       }
-      if(code)return 'Playback device unavailable ('+code+'). Restart Windows or check Sound settings.'
-      if(quitting||child)return
+      notify('status','Starting playback…')
       const p=spawn(engine,[],{windowsHide:true,stdio:['pipe','pipe','ignore']})
       child=p;closing=false
       p.stdin.on('error',()=>{})
@@ -58,18 +51,23 @@ if(process.type==='renderer'){
         if(p!==child||closing)return
         if(line.startsWith('devices'))notify('devices',line.split('\t').slice(1))
         if(line.startsWith('applied ')){
-          try{fs.writeFileSync(enabledFile,'1')}catch{}
           notify('connected',true)
         }
-        if(line.startsWith('audio '))notify('meter',line.split(' ').slice(1))
+        if(line.startsWith('audio ')){failures=0;notify('meter',line.split(' ').slice(1))}
       })
       p.once('close',exit=>{
         child=null
         notify('connected',false)
         notify('devices',[])
-        notify('status',closing?'Disconnected':'Audio engine stopped ('+exit+'). Close FxSound and reconnect.')
+        const planned=closing
         closing=false
-        if(quitting)app.quit()
+        if(quitting)return app.quit()
+        if(!lastState.on)return notify('status','Enhancement off · Windows playback restored')
+        if(planned)start()
+        else{
+          notify('status','Audio engine stopped ('+exit+'). Close FxSound and check Windows Sound.')
+          retryStart()
+        }
       })
       writeState()
     }finally{busy=false}
@@ -77,21 +75,22 @@ if(process.type==='renderer'){
   async function request(a,s){
     if(a==='outputs')return shell.openExternal('ms-settings:sound')
     if(a==='source')return shell.openExternal('https://github.com/imdavidj13-droid/Soundenhancer')
-    if(a==='disconnect'){
-      fs.rmSync(enabledFile,{force:true})
-      shutdown()
-      return child?'Restoring playback…':'Disconnected'
-    }
     if(a==='output'){
       if(child&&!closing&&typeof s==='string'&&/^[a-zA-Z0-9.{}-]{1,160}$/.test(s))child.stdin.write('output '+s+'\n')
       return
     }
     if(!s||!Array.isArray(s.fx)||s.fx.length!==4||!Array.isArray(s.bands)||s.bands.length!==10||
       ![...s.fx,...s.bands].every(Number.isFinite))return 'Invalid audio profile'
+    if(a!=='status'&&a!=='apply')return
+    if(!lastState||s.on!==lastState.on)failures=0
     lastState=s
-    if(a==='status'&&!fs.existsSync(enabledFile))return 'Click Connect to route Windows audio through Sona.'
-    if(a==='connect'||a==='status')return start(a==='connect')
-    if(a==='apply')writeState()
+    if(!s.on){
+      clearTimeout(retry)
+      shutdown()
+      return child?'Restoring Windows playback…':'Enhancement off'
+    }
+    if(child)writeState()
+    else return start()
   }
   let tray,win,quitting=false
   function restore(){
