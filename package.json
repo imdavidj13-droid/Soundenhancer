@@ -1,0 +1,27 @@
+{
+  "name": "sona-studio",
+  "version": "0.1.0",
+  "description": "Local audio player and equaliser for Windows",
+  "author": "Sona",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^41.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "studio.sona.player",
+    "productName": "Sona",
+    "artifactName": "Sona.exe",
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    }
+  }
+}
