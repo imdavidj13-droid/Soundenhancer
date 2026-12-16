@@ -9,25 +9,21 @@ jobs:
     steps:
       - shell: pwsh
         run: |
-          $r=Invoke-RestMethod https://api.github.com/repos/VirtualDrivers/Virtual-Audio-Driver/releases/latest
-          $r.tag_name
-          foreach($a in $r.assets){
-            $a.browser_download_url
-            $a.digest
-            if($a.name -like '*.zip'){
-              Invoke-WebRequest $a.browser_download_url -OutFile $a.name
-              (Get-FileHash $a.name).Hash
-              Expand-Archive $a.name -DestinationPath device -Force
-              Get-ChildItem device -Recurse -File | ForEach-Object {
-                $_.FullName
-                if($_.Extension -eq '.cat'){
-                  $sig=Get-AuthenticodeSignature $_.FullName
-                  $sig.Status.ToString()
-                  $sig.SignerCertificate.Subject
-                }
-                if($_.Extension -eq '.inf'){
-                  Get-Content $_.FullName | Select-String 'ROOT\\|DeviceDesc|FriendlyName|CatalogFile|DriverVer|Provider|Manufacturer|HardwareId'
-                }
+          $repo='https://api.github.com/repos/fxsound2/fxsound-app'
+          $sha=(Invoke-RestMethod "$repo/commits/HEAD").sha
+          $sha
+          $ls=(Invoke-RestMethod "$repo/git/trees/${sha}?recursive=1").tree
+          foreach($item in $ls){
+            if($item.path -match '^Installer/Drivers/Version14/' -and $item.type -eq 'blob'){
+              $item.path
+              $file=Split-Path $item.path -Leaf
+              Invoke-WebRequest "https://raw.githubusercontent.com/fxsound2/fxsound-app/$sha/$($item.path)" -OutFile $file
+              (Get-FileHash $file).Hash
+              if($file -like '*.cat'){
+                $sig=Get-AuthenticodeSignature $file
+                $sig.Status.ToString()
+                $sig.SignerCertificate.Subject
               }
+              if($file -like '*.inf'){Get-Content $file | Select-String 'ROOT|DeviceDesc|CatalogFile|DriverVer|Provider|HardwareId|FxSound|\.sys'}
             }
           }
