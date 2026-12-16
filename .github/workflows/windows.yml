@@ -1,0 +1,25 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'main.js', 'package.json', 'package-lock.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sona-Windows-x64
+          path: dist/Sona.exe
+          if-no-files-found: error
