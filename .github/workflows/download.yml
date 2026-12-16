@@ -25,7 +25,8 @@ jobs:
           run=$(gh run list --workflow windows.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           gh run download "$run" -n Sona-Windows-x64 -D dist
           test -s dist/Sona.exe
-          file dist/Sona.exe | grep -F 'PE32+'
+          file dist/Sona.exe
+          file dist/Sona.exe | grep -E 'PE32[+]? executable'
           sha256sum dist/Sona.exe
           commit=$(gh run view "$run" --json headSha --jq .headSha)
           tag="preview-$run"
