@@ -1,8 +1,9 @@
 // Sona control host, 2026-12-16. AGPL-3.0. See NOTICE.md.
 #define NOMINMAX
 #include <windows.h>
-#include <initguid.h>
-#include <functiondiscoverykeys_devpkey.h>
+#include <mmdeviceapi.h>
+#include <propsys.h>
+
 #include <wrl/client.h>
 #include <string>
 #include <iostream>
@@ -44,7 +45,8 @@ int checkDevice(){
         ComPtr<IMMDevice> device;ComPtr<IPropertyStore> props;
         if(FAILED(list->Item(i,&device))||FAILED(device->OpenPropertyStore(STGM_READ,&props)))continue;
         PROPVARIANT v{};
-        props->GetValue(PKEY_Device_FriendlyName,&v);
+        const PROPERTYKEY friendly={{0xa45c254e,0xdf1c,0x4efd,{0x80,0x20,0x67,0xd1,0x46,0xa8,0x50,0xe0}},14};
+        props->GetValue(friendly,&v);
         bool match=v.vt==VT_LPWSTR && wcsstr(v.pwszVal,L"FxSound Audio Enhancer");
         PropVariantClear(&v);
         if(match)return 0;
