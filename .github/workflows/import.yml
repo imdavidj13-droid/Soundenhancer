@@ -1,0 +1,23 @@
+name: Import pinned FxSound sources
+on:
+  push:
+    paths: ['.github/workflows/import.yml']
+permissions:
+  contents: write
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import the two upstream libraries and original notices
+        run: |
+          set -euo pipefail
+          test ! -e upstream/fxsound
+          git fetch --no-tags --depth=1 https://github.com/fxsound2/fxsound-app.git 576eb5d38895af236d7cc6e7fc8fd3f79a3be012
+          mkdir -p upstream/fxsound
+          git archive FETCH_HEAD dsp audiopassthru LICENSE README.md | tar -x -C upstream/fxsound
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f upstream/fxsound
+          git commit -m "Vendor FxSound audio processing and routing libraries at 576eb5d38895af236d7cc6e7fc8fd3f79a3be012"
+          git push origin HEAD:main
