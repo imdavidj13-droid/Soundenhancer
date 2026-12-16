@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona · Sound Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px 'Segoe UI',sans-serif;display:grid;grid-template-columns:15% 1fr;min-height:100vh}
+aside,section,button,header{background:linear-gradient(145deg,#ffffff08,transparent),var(--panel);border:1px solid var(--line);border-radius:13px}
+aside,header{border-radius:0;border-width:0 1px 1px 0}
+aside{padding:20px 10px}h1{margin:0 8px 42px;font-size:30px}b{color:var(--a)}
+button{cursor:pointer;font:inherit;color:inherit;padding:12px;text-align:left}button:hover,button.active,:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+aside button{width:100%;border:0;background:none;margin-bottom:9px}aside button:first-of-type,#open{background:linear-gradient(120deg,#6235ce,#862aff);color:white;font-weight:600}
+header,footer,.row,.hero,#skins{display:flex;align-items:center;gap:12px}
+header{padding:12px 20px;flex-wrap:wrap}h2,h3{margin:0}h2{font-size:22px}small{display:block;opacity:.78;margin:6px 0;font-size:12px}#track{max-width:175px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
+audio{height:34px;width:clamp(210px,24vw,380px)}
+main{min-width:0}article{display:grid;grid-template-columns:minmax(0,1fr) 24%;gap:15px;padding:18px}
+section{padding:18px;min-width:0}
+.hero{position:relative;overflow:hidden;min-height:120px;background:linear-gradient(110deg,color-mix(in srgb,var(--a) 20%,var(--panel)),var(--panel) 65%)}
+.hero h2{font-size:clamp(20px,2vw,31px)}.hero div{z-index:1;max-width:60%}.hero small{font-size:14px}
+canvas{width:48%;height:105px;position:absolute;right:0;pointer-events:none}
+input{accent-color:var(--a);cursor:pointer}input[type=checkbox]{appearance:none;width:44px;height:24px;background:var(--line);border-radius:20px;padding:3px;vertical-align:middle}
+input:checked{background:var(--b)}input[type=checkbox]:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 4px #0004}input:checked:before{transform:translateX(20px)}
+#effects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#effects section{padding:16px 12px}#effects input{width:100%;margin:8px 0 0}#effects small{min-height:30px}output{float:right;font-size:13px}#effects strong{font-size:14px}
+#presets{grid-column:2;grid-row:1/4;padding:13px}#presets button{display:block;width:100%;margin-top:12px;font-weight:600;padding:14px}#presets small{font-weight:400}button.active{background:color-mix(in srgb,var(--a) 17%,var(--panel))}
+.row{justify-content:space-between}.row button{padding:5px 12px;font-size:13px}
+#graph{position:relative;height:clamp(125px,20vh,280px);margin:23px 0 10px 32px;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 25%,linear-gradient(90deg,var(--line) 1px,transparent 1px) 5.55% 0/10% 100%;border-bottom:1px solid var(--line);touch-action:none;cursor:crosshair}
+#graph span{position:absolute;left:-35px;font-size:11px;transform:translateY(-50%)}svg{width:100%;height:100%;overflow:visible}
+#bands{display:flex;margin-left:32px;text-align:center;font-size:12px}#bands label{width:10%}#bands input{display:block;width:94%;border:1px solid var(--line);background:var(--bg);color:inherit;text-align:center;border-radius:5px;margin:6px auto;padding:3px;font:inherit;appearance:textfield}input::-webkit-inner-spin-button{display:none}
+footer{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px}#skins{flex:1}#skins button{flex:1;padding:6px;font-size:13px;text-align:center}i{display:block;border-radius:6px;height:65px;border:1px solid #8885;margin-bottom:5px;position:relative}i:before{content:"";position:absolute;inset:2px;border-radius:5px;background:linear-gradient(90deg,#8883 17%,transparent 17%),var(--mini)}i:after{content:'';position:absolute;inset:20% 8% 20% 22%;background:inherit;clip-path:polygon(0 60%,20% 16%,45% 63%,75% 30%,100% 50%,100% 59%,75% 40%,45% 73%,20% 26%,0 70%)}
+@media(max-width:1100px){body{grid-template-columns:135px 1fr}article{gap:10px;padding:10px}section{padding:11px}#effects strong{display:block}output{float:none}canvas{width:37%}#track{max-width:110px}aside button{padding:10px 5px}}
+</style>
+<aside><h1><b>ı▎ı</b> Sona</h1><button onclick="scrollTo(0,0)">⌂　Dashboard</button><button onclick="jump('eq')">☷　Equalizer</button><button onclick="jump('presets')">◇　Presets</button><button onclick="jump('skins')">◉　Appearance</button></aside>
+<main><header><h2>Sound Studio</h2><button id="open">Connect</button><button onclick="send('devices')">Playback devices</button><button onclick="send('outputs')">Windows sound</button><button onclick="send('disconnect')">Disconnect</button></header>
+<article><section class="hero"><input type=checkbox id="power" aria-label="Enhance playback"><div><h2>Enhance playback</h2><small id="status"></small></div><canvas width=800 height=220></canvas></section>
+<div id="effects"></div><section id="eq"><div class="row"><h3>☷　10-Band Equalizer</h3><button id="flat">Flat</button><label>EQ <input type=checkbox id="enabled"></label></div>
+<div id="graph"><span style="top:0">+12</span><span style="top:50%">0 dB</span><span style="top:100%">−12</span><svg viewBox="0 0 1000 240" preserveAspectRatio="none"></svg></div><div id="bands"></div></section>
+<section id="presets"><h2>◇　Presets</h2></section>
+<footer><h3>◉ Skin</h3><button aria-label="Previous theme" onclick="skin(-1)">❮</button><div id="skins"></div><button aria-label="Next theme" onclick="skin(1)">❯</button></footer></article></main>
+
+<script>
+const $=id=>document.getElementById(id)
+const themes=[
+['Dark','#0c1020','#191f32','#39435d','#f5f6ff','#af71ff','#17dcca'],
+['White','#edf0fa','#ffffff','#cdd4ec','#19223d','#7044df','#009c91'],
+['Red','#180d12','#301820','#65313c','#fff4f6','#ff5266','#ff9864'],
+['Green','#081610','#10291f','#27543d','#effff6','#42dc87','#0fceb0'],
+['Rainbow','#101022','#201b32','#463c64','#f7f4ff','#df66ff','#39dfdf']]
+const presets=[
+['Balanced','Natural, everyday sound',[0,0,0,0],[0,0,0,0,0,0,0,0,0,0]],
+['Music','Warm lows and bright highs',[38,22,28,0],[3,3,1,0,-1,0,1,1,2,2]],
+['Gaming','Focus on spatial detail',[10,42,33,0],[-3,-2,-1,0,1,2,3,2,1,0]],
+['Movies','Deep bass and dialogue',[50,25,40,0],[3,2,0,-1,0,1,2,1,1,0]],
+['Voice','Clearer speech',[0,38,0,0],[-6,-5,-3,-1,1,2,3,1,-1,-2]]]
+let s=JSON.parse(localStorage.getItem('studio')||'null')||{theme:0,on:true,eq:true,fx:[30,20,15,0],bands:[-4,-2,1.5,3,2,0,-1.5,-2,1,3.5],preset:-1}
+const save=()=>localStorage.setItem('studio',JSON.stringify(s))
+let timer
+async function send(a){
+ clearTimeout(timer)
+ const result=await window.sona.request(a,s)
+ if(result)$('status').textContent=result
+}
+function change(custom=true){
+ if(custom)s.preset=-1
+ save();render();clearTimeout(timer);timer=setTimeout(()=>send('apply'),180)
+}
+function jump(id){const el=$(id);el.scrollIntoView({behavior:'smooth',block:'center'});el.animate([{outline:'2px solid var(--a)'},{outline:'2px solid transparent'}],1000)}
+$('open').onclick=()=>send('connect')
+$('power').onchange=e=>{s.on=e.target.checked;change(false)}
+$('enabled').onchange=e=>{s.eq=e.target.checked;change(false)}
+$('flat').onclick=()=>{s.bands.fill(0);change()}
+function button(parent,label,fn){
+ const el=document.createElement('button');el.innerHTML=label;el.onclick=fn;$(parent).append(el);return el
+}
+const cards=presets.map(([name,desc,fx,bands],i)=>button('presets',name+'<small>'+desc+'</small>',()=>{Object.assign(s,{fx:[...fx],bands:[...bands],preset:i,eq:true});change(false)}))
+button('presets','Set up Equalizer APO ↗',()=>send('download'))
+const sliders=['Bass','Clarity','Space','Volume boost'].map((name,i)=>{
+ const el=document.createElement('section')
+ el.innerHTML='<output></output><strong>'+name+'</strong><small>'+['Add depth and punch','Bring vocals forward','Widen the stereo field','Add up to 6 dB'][i]+'</small><input aria-label="'+name+'" type="range">'
+ $('effects').append(el)
+ const input=el.querySelector('input')
+ input.oninput=()=>{s.fx[i]=+input.value;change()}
+ return input
+})
+const fields=['32','64','125','250','500','1k','2k','4k','8k','16k'].map((f,i)=>{
+ const el=document.createElement('label');el.innerHTML=f+' Hz<input type="number" min="-12" max="12" step=".5" aria-label="'+f+' Hz gain in dB">'
+ $('bands').append(el);const input=el.querySelector('input')
+ input.onchange=()=>{s.bands[i]=Math.max(-12,Math.min(12,+input.value));change()}
+ return input
+})
+let drag=-1
+const graph=$('graph')
+graph.onpointerdown=e=>{
+ graph.setPointerCapture(e.pointerId)
+ const r=graph.getBoundingClientRect()
+ drag=Math.max(0,Math.min(9,Math.floor(10*(e.clientX-r.left)/r.width)));graph.onpointermove(e)
+}
+graph.onpointermove=e=>{
+ if(drag<0)return
+ const r=graph.getBoundingClientRect()
+ s.bands[drag]=Math.max(-12,Math.min(12,Math.round(24-48*(e.clientY-r.top)/r.height)/2));change()
+}
+graph.onlostpointercapture=()=>drag=-1
+const rainbow=['#9d6bff','#538aff','#21dded','#40e58b','#ffdc50','#ff8554','#ff447c']
+const skins=themes.map(([name,bg,panel,line,fg,a,b],i)=>{
+ const el=button('skins','<i></i>'+name,()=>{s.theme=i;skin(0)})
+ el.firstChild.style.background='linear-gradient(90deg,'+(i===4?rainbow.join(','):a+','+b)+')'
+ el.firstChild.style.boxShadow='inset 0 0 0 2px '+line
+ el.firstChild.style.backgroundColor=bg
+ el.firstChild.style.setProperty('--mini',panel)
+ return el
+})
+function skin(n){
+ s.theme=(s.theme+n+5)%5
+ const t=themes[s.theme]
+ ;['bg','panel','line','fg','a','b'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]))
+ skins.forEach((el,i)=>el.classList.toggle('active',i===s.theme))
+ save();render()
+}
+function render(){
+ $('power').checked=s.on;$('enabled').checked=s.eq
+ cards.forEach((el,i)=>el.classList.toggle('active',i===s.preset))
+ const colors=s.theme===4?rainbow:themes[s.theme].slice(5)
+ sliders.forEach((el,i)=>{el.value=s.fx[i];el.parentNode.firstChild.textContent=s.fx[i]+'%';el.style.accentColor=colors[i%colors.length]})
+ fields.forEach((el,i)=>el.value=s.bands[i])
+ const pts=s.bands.map((v,i)=>[50+i*100,120-10*v])
+ let path='M'+pts[0]
+ for(let i=1;i<10;i++){const x=i*100;path+=' C'+x+' '+pts[i-1][1]+' '+x+' '+pts[i][1]+' '+pts[i]}
+ graph.style.opacity=s.eq&&s.on?1:.45
+ graph.querySelector('svg').innerHTML='<defs><linearGradient id="g">'+colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient></defs><path d="'+path+' L950 240H50Z" fill="url(#g)" opacity=".14"/><path d="'+path+'" fill="none" stroke="url(#g)" stroke-width="6"/>'+pts.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="9" fill="var(--a)" stroke="white" stroke-width="2"/>').join('')
+ const ctx=document.querySelector('canvas').getContext('2d'),grad=ctx.createLinearGradient(0,0,800,0)
+ colors.forEach((c,i)=>grad.addColorStop(i/(colors.length-1),c))
+ ctx.clearRect(0,0,800,220);ctx.strokeStyle=grad;ctx.globalAlpha=s.on?.58:.16
+ for(let j=0;j<32;j++){
+ ctx.beginPath()
+ for(let x=0;x<=800;x+=2)ctx.lineTo(x,110+Math.sin(x/56+j*.038)*Math.sin(x/255)*(90-j*1.7))
+ ctx.stroke()
+ }
+}
+skin(0);send('status')
+</script></html>
