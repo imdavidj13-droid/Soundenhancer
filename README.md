@@ -2,11 +2,11 @@
 
 [Download SonaSetup.exe](https://github.com/imdavidj13-droid/Soundenhancer/releases/latest/download/SonaSetup.exe) · [Source and credits](NOTICE.md)
 
-Sona combines its five-skin desktop controller with FxSound's DfxDsp and AudioPassthru libraries. This independent fork uses the FxSound virtual playback device. It does not use Equalizer APO.
+Sona combines its five-skin desktop controller with FxSound's DfxDsp and AudioPassthru libraries. This independent fork uses the FxSound virtual playback device.
 
 ## Getting started
 
-1. If upgrading from Sona 0.2, use **Disconnect** in the old app first, then **Quit Sona** from the notification area. This releases the previous Equalizer APO profile. Exit FxSound if it is running.
+1. If upgrading from Sona 0.2, use **Disconnect** in the old app first, then **Quit Sona** from the notification area. Exit FxSound if it is running.
 2. Run the unsigned installer. Choose **Connect**. If Windows has no active FxSound Audio Enhancer device, Sona offers to fetch the x64 driver directly from FxSound. Internet and Windows administrator approval are required for that step. Sona checks the three files against the SHA-256 hashes in native/device.cpp. Windows validates the driver during installation.
 3. Choose your real headphones or speakers in Sona. Apps should play through the Windows default device. Exclusive streams and apps pinned to physical outputs may bypass the effects. Select Music or Voice and toggle Enhance playback to compare at low volume.
 4. Close or minimise to keep processing in the tray. Right-click for startup options and **Quit Sona**. Disconnect stops routing and disables automatic reconnection. Quit stops the engine but remembers your connection preference.
