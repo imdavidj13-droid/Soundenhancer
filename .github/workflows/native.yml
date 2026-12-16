@@ -2,7 +2,7 @@ name: Native audio engine
 on:
   push:
     branches: [main]
-    paths: ['native/**', '.github/workflows/native.yml']
+    paths: ['.github/workflows/native.yml']
 permissions:
   contents: read
 jobs:

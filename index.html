@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona 0.2.0 · Sound Studio</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:"><title>Sona 0.3.0 · Sound Studio</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px 'Segoe UI',sans-serif;display:grid;grid-template-columns:15% 1fr;min-height:100vh}
@@ -26,8 +26,8 @@ input:checked{background:var(--b)}input[type=checkbox]:before{content:'';display
 footer{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px}#skins{flex:1}#skins button{flex:1;padding:6px;font-size:13px;text-align:center}i{display:block;border-radius:6px;height:65px;border:1px solid #8885;margin-bottom:5px;position:relative}i:before{content:"";position:absolute;inset:2px;border-radius:5px;background:linear-gradient(90deg,#8883 17%,transparent 17%),var(--mini)}i:after{content:'';position:absolute;inset:20% 8% 20% 22%;background:inherit;clip-path:polygon(0 60%,20% 16%,45% 63%,75% 30%,100% 50%,100% 59%,75% 40%,45% 73%,20% 26%,0 70%)}
 @media(max-width:1100px){body{grid-template-columns:135px 1fr}article{gap:10px;padding:10px}section{padding:11px}#effects strong{display:block}output{float:none}canvas{width:37%}#track{max-width:110px}aside button{padding:10px 5px}}
 </style>
-<aside><h1><b>ı▎ı</b> Sona</h1><button onclick="scrollTo(0,0)">⌂　Dashboard</button><button onclick="jump('eq')">☷　Equalizer</button><button onclick="jump('presets')">◇　Presets</button><button onclick="jump('skins')">◉　Appearance</button><small style="padding:8px">Sona 0.2.0<br>Close or minimise to tray</small></aside>
-<main><header><h2>Sound Studio</h2><button id="open">Connect</button><button onclick="send('devices')">Playback devices</button><button onclick="send('outputs')">Windows sound</button><button onclick="send('disconnect')">Disconnect</button></header>
+<aside><h1><b>ı▎ı</b> Sona</h1><button onclick="scrollTo(0,0)">⌂　Dashboard</button><button onclick="jump('eq')">☷　Equalizer</button><button onclick="jump('presets')">◇　Presets</button><button onclick="jump('skins')">◉　Appearance</button><small style="padding:8px">Sona 0.3.0<br>Close or minimise to tray</small></aside>
+<main><header><h2>Sound Studio</h2><button id="open">Connect</button><select id="output" aria-label="Playback device" style="max-width:300px;padding:10px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px"><option>Windows default output</option></select><button onclick="send('outputs')">Windows sound</button><button onclick="send('disconnect')">Disconnect</button></header>
 <article><section class="hero"><input type=checkbox id="power" aria-label="Enhance playback"><div><h2>Enhance playback</h2><small role="status" style="overflow-wrap:anywhere" id="status"></small></div><canvas width=800 height=220></canvas></section>
 <div id="effects"></div><section id="eq"><div class="row"><h3>☷　10-Band Equalizer</h3><button id="flat">Flat</button><label>EQ <input type=checkbox id="enabled"></label></div>
 <div id="graph"><span style="top:0">+12</span><span style="top:50%">0 dB</span><span style="top:100%">−12</span><svg viewBox="0 0 1000 240" preserveAspectRatio="none"></svg></div><div id="bands"></div></section>
@@ -52,7 +52,7 @@ let s=JSON.parse(localStorage.getItem('studio')||'null')||{theme:0,on:true,eq:tr
 const save=()=>localStorage.setItem('studio',JSON.stringify(s))
 let timer
 async function send(a){
- clearTimeout(timer)
+ if(['connect','status','disconnect'].includes(a))$('status').textContent=a==='disconnect'?'Restoring playback…':'Checking playback device…'
  const result=await window.sona.request(a,s).catch(()=> 'Connection failed. Close Sona and reopen it.')
  if(result)$('status').textContent=result
 }
@@ -69,10 +69,10 @@ function button(parent,label,fn){
  const el=document.createElement('button');el.innerHTML=label;el.onclick=fn;$(parent).append(el);return el
 }
 const cards=presets.map(([name,desc,fx,bands],i)=>button('presets',name+'<small>'+desc+'</small>',()=>{Object.assign(s,{fx:[...fx],bands:[...bands],preset:i,eq:true});change(false)}))
-button('presets','Locate APO folder',()=>send('locate'))
+button('presets','Source & licences ↗<small>Based on FxSound · AGPL-3.0</small>',()=>send('source'))
 const sliders=['Bass','Clarity','Space','Volume boost'].map((name,i)=>{
  const el=document.createElement('section')
- el.innerHTML='<output></output><strong>'+name+'</strong><small>'+['Add depth and punch','Bring vocals forward','Widen the stereo field','Add up to 6 dB'][i]+'</small><input aria-label="'+name+'" type="range">'
+ el.innerHTML='<output></output><strong>'+name+'</strong><small>'+['Add depth and punch','Bring vocals forward','Widen the stereo field','Dynamic boost'][i]+'</small><input aria-label="'+name+'" type="range">'
  $('effects').append(el)
  const input=el.querySelector('input')
  input.oninput=()=>{s.fx[i]=+input.value;change()}
@@ -133,5 +133,26 @@ function render(){
  ctx.stroke()
  }
 }
+const output=$('output')
+output.onchange=()=>window.sona.request('output',output.value)
+let connected=false,previousTime=0
+window.sona.listen((key,value)=>{
+ if(key==='status')$('status').textContent=value
+ if(key==='connected'){
+   connected=value
+   $('open').disabled=value
+   $('open').textContent=value?'Connected':'Connect'
+ }
+ if(key==='devices'){
+   output.replaceChildren()
+   for(let i=0;i<value.length;i+=3)output.add(new Option(value[i+1],value[i],false,value[i+2]==='1'))
+   if(!output.length)output.add(new Option('Windows default output',''))
+ }
+ if(key==='meter'&&connected){
+   const now=Number(value[1])
+   $('status').textContent=value[0]!=='1'?'Waiting for a stereo output':!s.on?'Effects bypassed':now>previousTime?'Processing Windows audio':'Connected · waiting for audio'
+   previousTime=now
+ }
+})
 skin(0);send('status')
 </script></html>

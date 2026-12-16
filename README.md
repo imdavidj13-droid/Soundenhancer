@@ -1,24 +1,18 @@
-# Sona Sound Studio
+# Sona 0.3.0 · Windows x64
 
-An installable Windows x64 controller for [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). Sona writes a playback profile. Equalizer APO processes the sound, including when Sona is closed.
+[Download SonaSetup.exe](https://github.com/imdavidj13-droid/Soundenhancer/releases/latest/download/SonaSetup.exe) · [Source and credits](NOTICE.md)
 
-## First use
+Sona combines its five-skin desktop controller with FxSound's DfxDsp and AudioPassthru libraries. This independent fork uses the FxSound virtual playback device. It does not use Equalizer APO.
 
-1. Install Equalizer APO in its default location under Program Files. In Device Selector or Configurator select the **playback** devices you want to enhance. Restart Windows if prompted.
-2. [Download SonaSetup.exe](https://github.com/imdavidj13-droid/Soundenhancer/releases/latest/download/SonaSetup.exe). Close any older copy before opening the new version. If Sona cannot detect APO, use **Locate APO folder** to choose the installation directory containing Editor.exe and the config folder. Sona remembers your selection.
-3. Start music at a low volume. Click **Connect** to back up config.txt and append a post-mix include. Choose Music or Voice and toggle Enhance playback to hear the difference. A saved profile confirms file access only. If nothing changes, check the selected Windows output, device installation and Windows audio enhancements.
-4. Drag EQ points or edit the gain below each band. The arrow buttons cycle through skins. Balanced resets all gains and effects. Boost can clip loud signals. Sona reserves some headroom for EQ, stereo widening and tone controls but has no peak limiter.
+## Getting started
 
-## Tray controls
+1. If upgrading from Sona 0.2, use **Disconnect** in the old app first, then **Quit Sona** from the notification area. This releases the previous Equalizer APO profile. Exit FxSound if it is running.
+2. Run the unsigned installer. Choose **Connect**. If Windows has no active FxSound Audio Enhancer device, Sona offers to fetch the x64 driver directly from FxSound. Internet and Windows administrator approval are required for that step. Sona checks the three files against the SHA-256 hashes in native/device.cpp. Windows validates the driver during installation.
+3. Choose your real headphones or speakers in Sona. Apps should play through the Windows default device. Exclusive streams and apps pinned to physical outputs may bypass the effects. Select Music or Voice and toggle Enhance playback to compare at low volume.
+4. Close or minimise to keep processing in the tray. Right-click for startup options and **Quit Sona**. Disconnect stops routing and disables automatic reconnection. Quit stops the engine but remembers your connection preference.
 
-Close or minimise to hide Sona. Click its notification area icon to restore it, or right-click for **Start with Windows** and **Quit Sona**. Starting with Windows is optional and opens in the tray. Quit stops the controller. Use **Disconnect** first if you also want to remove the saved APO effect. Uninstall via Windows Settings → Apps → Installed apps.
+If audio is interrupted, choose your physical device in Windows Sound. Do not run two controllers on the same virtual output. Removing Sona leaves the shared playback driver installed. You can remove that device in Device Manager if no other software uses it.
 
-## Scope and removal
+## Building
 
-The profile applies to all configured playback outputs that use the Windows effects chain. Exclusive WASAPI, ASIO and devices that bypass effects may be unaffected. Existing APO filters remain in the chain. Use a standard writable Equalizer APO config folder. The saved profile path confirms where Sona wrote its settings. It does not verify sound output.
-
-**Disconnect** removes Sona's include. It leaves the inactive SonaStudio.txt and dated config.txt.before-sona backup in the config folder. Restore a backup manually only if you want to revert later edits as well. Quit Sona from the tray before editing files manually.
-
-## Build
-
-On Windows with Node 22 run `npm install`, then `npm run dist`. The unsigned installer is written to `dist/SonaSetup.exe`.
+Use Windows x64, Visual Studio with MSVC v143 and the Windows SDK, and Node 22. From the repository root run `native\\compile.cmd`, `npm install`, then `npm run dist`. The installer is written to dist/SonaSetup.exe. See the Windows workflow for the build environment. Source for each release is available alongside the binary under the GNU AGPL v3. The driver is downloaded separately from [FxSound's pinned driver package](https://github.com/fxsound2/fxsound-app/tree/576eb5d38895af236d7cc6e7fc8fd3f79a3be012/Installer/Drivers/Version14/win10/x64).

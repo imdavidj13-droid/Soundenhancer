@@ -1,3 +1,4 @@
+set "CL=/MP4"
 for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
 call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64
 if errorlevel 1 exit /b 1

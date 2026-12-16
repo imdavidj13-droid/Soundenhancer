@@ -28,7 +28,7 @@ jobs:
           commit=$(gh run view "$run" --json headSha --jq .headSha)
           tag="preview-$run"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" dist/SonaSetup.exe --target "$commit" --title "Sona for Windows x64 · Preview" --notes "Download SonaSetup.exe directly. Per-user Windows installer with tray controls. Unsigned preview. System-wide playback requires Equalizer APO configured on your output devices. Build: https://github.com/$GH_REPO/actions/runs/$run" --latest
+            gh release create "$tag" dist/SonaSetup.exe --target "$commit" --title "Sona for Windows x64 · Preview" --notes "Download SonaSetup.exe directly. Per-user Windows installer with tray controls. Unsigned preview. Uses FxSound audio libraries under AGPL-3.0. Connect can install the separate FxSound playback driver directly from upstream. Close FxSound first. Corresponding source: https://github.com/$GH_REPO/archive/$commit.zip Build: https://github.com/$GH_REPO/actions/runs/$run" --latest
           fi
           gh release view "$tag" --json assets --jq '.assets[].url'
           curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/latest/download/SonaSetup.exe" -o public.exe
