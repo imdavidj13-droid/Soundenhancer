@@ -1,0 +1,33 @@
+name: Review upstream audio device package
+on:
+  push:
+    paths: ['.github/workflows/device.yml']
+permissions: {}
+jobs:
+  inventory:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          $r=Invoke-RestMethod https://api.github.com/repos/VirtualDrivers/Virtual-Audio-Driver/releases/latest
+          $r.tag_name
+          foreach($a in $r.assets){
+            $a.browser_download_url
+            $a.digest
+            if($a.name -like '*.zip'){
+              Invoke-WebRequest $a.browser_download_url -OutFile $a.name
+              (Get-FileHash $a.name).Hash
+              Expand-Archive $a.name -DestinationPath device -Force
+              Get-ChildItem device -Recurse -File | ForEach-Object {
+                $_.FullName
+                if($_.Extension -eq '.cat'){
+                  $sig=Get-AuthenticodeSignature $_.FullName
+                  $sig.Status.ToString()
+                  $sig.SignerCertificate.Subject
+                }
+                if($_.Extension -eq '.inf'){
+                  Get-Content $_.FullName | Select-String 'ROOT\\|DeviceDesc|FriendlyName|CatalogFile|DriverVer|Provider|Manufacturer|HardwareId'
+                }
+              }
+            }
+          }
