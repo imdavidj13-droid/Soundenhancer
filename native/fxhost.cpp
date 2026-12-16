@@ -56,16 +56,16 @@ int checkDevice(){
 }
 void applyProfile(DfxDsp& dsp,const std::string& line){
     std::istringstream in(line);
-    int power,eq;float v[14];
+    int power,eq;float v[15];
     if(!(in>>power>>eq))return;
-    for(int i=0;i<14;++i)
-        if(!(in>>v[i])||!std::isfinite(v[i])||(i<4?(v[i]<0||v[i]>100):std::abs(v[i])>12))return;
+    for(int i=0;i<15;++i)
+        if(!(in>>v[i])||!std::isfinite(v[i])||(i<5?(v[i]<0||v[i]>100):std::abs(v[i])>12))return;
     dsp.setEffectValue(DfxDsp::Bass,v[0]/10);
     dsp.setEffectValue(DfxDsp::Fidelity,v[1]/10);
     dsp.setEffectValue(DfxDsp::Surround,v[2]/10);
     dsp.setEffectValue(DfxDsp::DynamicBoost,v[3]/10);
-    dsp.setEffectValue(DfxDsp::Ambience,0);
-    for(int i=0;i<10;i++)dsp.setEqBandBoostCut(i,v[4+i]);
+    dsp.setEffectValue(DfxDsp::Ambience,v[4]/10);
+    for(int i=0;i<10;i++)dsp.setEqBandBoostCut(i,v[5+i]);
     dsp.eqOn(eq!=0);dsp.powerOn(power!=0);
     std::cout<<"applied "<<power<<std::endl;
 }

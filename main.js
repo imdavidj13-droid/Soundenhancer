@@ -73,13 +73,14 @@ if(process.type==='renderer'){
     }finally{busy=false}
   }
   async function request(a,s){
+    if(a==='hide'){if(tray)win.hide();else win.minimize();return}
     if(a==='outputs')return shell.openExternal('ms-settings:sound')
     if(a==='source')return shell.openExternal('https://github.com/imdavidj13-droid/Soundenhancer')
     if(a==='output'){
       if(child&&!closing&&typeof s==='string'&&/^[a-zA-Z0-9.{}-]{1,160}$/.test(s))child.stdin.write('output '+s+'\n')
       return
     }
-    if(!s||!Array.isArray(s.fx)||s.fx.length!==4||!Array.isArray(s.bands)||s.bands.length!==10||
+    if(!s||!Array.isArray(s.fx)||s.fx.length!==5||!Array.isArray(s.bands)||s.bands.length!==10||
       ![...s.fx,...s.bands].every(Number.isFinite))return 'Invalid audio profile'
     if(a!=='status'&&a!=='apply')return
     if(!lastState||s.on!==lastState.on)failures=0
@@ -114,7 +115,9 @@ if(process.type==='renderer'){
     Menu.setApplicationMenu(null)
     app.setAppUserModelId('studio.sona.player')
     const icon=path.join(__dirname,'icon.png')
-    win=new BrowserWindow({icon,show:!process.argv.includes('--tray'),width:1260,height:840,minWidth:930,minHeight:640,backgroundColor:'#0d1120',webPreferences:{preload:__filename,sandbox:true,contextIsolation:true,nodeIntegration:false}})
+    const area=require("electron").screen.getPrimaryDisplay().workAreaSize
+    const scale=Math.min(1,area.width/1040,area.height/588)
+    win=new BrowserWindow({icon,show:!process.argv.includes('--tray'),frame:false,resizable:false,maximizable:false,fullscreenable:false,width:Math.ceil(1040*scale),height:Math.ceil(588*scale),backgroundColor:'#0d1120',webPreferences:{zoomFactor:scale,preload:__filename,sandbox:true,contextIsolation:true,nodeIntegration:false}})
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     win.webContents.on('will-navigate',event=>event.preventDefault())
     ipcMain.handle('studio',async(e,a,s)=>{
